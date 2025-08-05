@@ -210,8 +210,8 @@ class XiaoxiangBMS:
 
 async def main():
     """Funció principal"""
-    # MAC del teu BMS
-    BMS_MAC = "A5:C2:37:03:FB:47"
+    # MAC del teu BMS - CANVIA AQUESTA ADREÇA PER LA DEL TEU BMS
+    BMS_MAC = "XX:XX:XX:XX:XX:XX"
     
     bms = XiaoxiangBMS(BMS_MAC)
     

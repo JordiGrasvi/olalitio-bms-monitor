@@ -41,7 +41,7 @@ Crea un fitxer `.env` basat en `.env.example`:
 
 ```bash
 # Configuració del BMS Olalitio
-BMS_MAC_ADDRESS=A5:C2:37:03:FB:47
+BMS_MAC_ADDRESS=XX:XX:XX:XX:XX:XX
 MQTT_BROKER_HOST=192.168.1.100
 MQTT_BROKER_PORT=1883
 MQTT_USERNAME=

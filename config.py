@@ -4,10 +4,10 @@ Configuració per BMS to MQTT
 """
 
 # Configuració del BMS
-BMS_MAC_ADDRESS = "A5:C2:37:03:FB:47"
+BMS_MAC_ADDRESS = "XX:XX:XX:XX:XX:XX"  # Canvia per la MAC del teu BMS
 
 # Configuració MQTT
-MQTT_BROKER_HOST = "100.108.95.39"  # Canvia per la IP del teu broker MQTT/Home Assistant
+MQTT_BROKER_HOST = "192.168.1.100"  # Canvia per la IP del teu broker MQTT/Home Assistant
 MQTT_BROKER_PORT = 1883
 MQTT_USERNAME = None  # Canvia si necessites autenticació
 MQTT_PASSWORD = None  # Canvia si necessites autenticació
