@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  bms-monitor:
+    image: olalitio/bms-monitor:final-v4
+    container_name: olalitio-bms-monitor
+    restart: unless-stopped
+    
+    # Accés a Bluetooth del host
+    privileged: true
+    network_mode: host
+    
+    # Variables d'entorn des del fitxer .env
+    environment:
+      - BMS_MAC_ADDRESS=${BMS_MAC_ADDRESS}
+      - MQTT_BROKER_HOST=${MQTT_BROKER_HOST}
+      - MQTT_BROKER_PORT=${MQTT_BROKER_PORT}
+      - MQTT_USERNAME=${MQTT_USERNAME}
+      - MQTT_PASSWORD=${MQTT_PASSWORD}
+      - MQTT_BASE_TOPIC=${MQTT_BASE_TOPIC}
+      - MONITORING_INTERVAL=${MONITORING_INTERVAL}
+      - LOG_LEVEL=${LOG_LEVEL}
+    
+    # Volums per logs i Bluetooth
+    volumes:
+      - ./logs:/app/logs
+      - /var/run/dbus:/var/run/dbus:ro
+      - /sys/class/bluetooth:/sys/class/bluetooth:ro
+    
+    # Dispositius Bluetooth
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+      - /dev/rfkill:/dev/rfkill
+      - /dev/vhci:/dev/vhci
+    
+    # Capacitats necessàries per Bluetooth
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - NET_RAW
+      - SYS_RAWIO
+    
+    # Etiquetes per organització
+    labels:
+      - "com.olalitio.service=bms-monitor"
+      - "com.olalitio.version=1.0"
