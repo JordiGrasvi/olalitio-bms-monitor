@@ -28,11 +28,11 @@ Monitor per a sistemes de gestió de bateries (BMS) Xiaoxiang que publica dades 
 ### 1. Configuració ràpida
 
 ```bash
-# Descarregar la imatge
-docker pull olalitio/bms-monitor:final-v4
+# Descarregar la imatge (GHCR)
+docker pull ghcr.io/jordigrasvi/olalitio-bms-monitor:latest
 
-# Executar amb docker-compose
-docker-compose up -d
+# Executar amb docker compose
+docker compose up -d
 ```
 
 ### 2. Variables d'entorn
@@ -56,7 +56,7 @@ LOG_LEVEL=INFO
 ```yaml
 services:
   bms-monitor:
-    image: olalitio/bms-monitor:final-v4
+  image: ghcr.io/jordigrasvi/olalitio-bms-monitor:latest
     container_name: olalitio-bms-monitor
     restart: unless-stopped
     

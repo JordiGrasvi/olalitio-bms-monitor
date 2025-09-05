@@ -2,7 +2,8 @@ version: '3.8'
 
 services:
   bms-monitor:
-    image: olalitio/bms-monitor:final-v4
+    # Imatge publicada a GHCR (build automàtic via GitHub Actions)
+    image: ghcr.io/jordigrasvi/olalitio-bms-monitor:latest
     container_name: olalitio-bms-monitor
     restart: unless-stopped
     

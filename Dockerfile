@@ -1,31 +1,38 @@
-# Versió offline que utilitza paquets locals
 FROM python:3.11-slim
+
+LABEL org.opencontainers.image.source="https://github.com/JordiGrasvi/olalitio-bms-monitor" \
+	  org.opencontainers.image.description="Xiaoxiang BMS monitor que publica dades a MQTT" \
+	  org.opencontainers.image.licenses="MIT"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+	PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Copiar només els paquets necessaris del venv local
-COPY venv/lib/python3.11/site-packages/bleak/ /usr/local/lib/python3.11/site-packages/bleak/
-COPY venv/lib/python3.11/site-packages/bleak-1.0.1.dist-info/ /usr/local/lib/python3.11/site-packages/bleak-1.0.1.dist-info/
-COPY venv/lib/python3.11/site-packages/paho/ /usr/local/lib/python3.11/site-packages/paho/
-COPY venv/lib/python3.11/site-packages/paho_mqtt-2.1.0.dist-info/ /usr/local/lib/python3.11/site-packages/paho_mqtt-2.1.0.dist-info/
-COPY venv/lib/python3.11/site-packages/dbus_fast/ /usr/local/lib/python3.11/site-packages/dbus_fast/
-COPY venv/lib/python3.11/site-packages/dbus_fast-2.44.2.dist-info/ /usr/local/lib/python3.11/site-packages/dbus_fast-2.44.2.dist-info/
-COPY venv/lib/python3.11/site-packages/typing_extensions.py /usr/local/lib/python3.11/site-packages/typing_extensions.py
-COPY venv/lib/python3.11/site-packages/typing_extensions-4.14.1.dist-info/ /usr/local/lib/python3.11/site-packages/typing_extensions-4.14.1.dist-info/
+# Dependències de sistema mínimes (bluetooth + build utils si cal unwheel)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+	bluetooth bluez libglib2.0-dev \
+	&& rm -rf /var/lib/apt/lists/*
 
-# Copiar codi Python
-COPY xiaoxiang_bms.py ./
-COPY mqtt_publisher_simple.py ./
-COPY bms_to_mqtt_simple.py ./
+# Copiem requirements i instal·lem (layer cacheable)
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Variables d'entorn
-ENV BMS_MAC_ADDRESS=""
-ENV MQTT_BROKER_HOST=""
-ENV MQTT_BROKER_PORT="1883"
-ENV MQTT_USERNAME=""
-ENV MQTT_PASSWORD=""
-ENV MONITORING_INTERVAL="30"
-ENV LOG_LEVEL="INFO"
+# Copiem només el codi necessari
+COPY xiaoxiang_bms.py mqtt_publisher_simple.py bms_to_mqtt_simple.py ./
 
-# Punt d'entrada
-ENTRYPOINT ["python3", "bms_to_mqtt_simple.py"]
+# Variables d'entorn per defecte (es poden sobreescriure en run/compose)
+ENV BMS_MAC_ADDRESS="" \
+	MQTT_BROKER_HOST="" \
+	MQTT_BROKER_PORT="1883" \
+	MQTT_USERNAME="" \
+	MQTT_PASSWORD="" \
+	MQTT_BASE_TOPIC="olalitio" \
+	MONITORING_INTERVAL="30" \
+	LOG_LEVEL="INFO"
+
+# Usuari no root (necessitarem privilegiat igualment per Bluetooth però reduïm riscos)
+RUN useradd -u 1001 -m appuser && chown -R appuser:appuser /app
+USER appuser
+
+ENTRYPOINT ["python", "bms_to_mqtt_simple.py"]
