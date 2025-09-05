@@ -3,6 +3,7 @@ name: Build and Publish Docker Image
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*.*.*' ]
     paths:
       - 'Dockerfile'
       - 'requirements.txt'
@@ -10,6 +11,8 @@ on:
       - 'mqtt_publisher_simple.py'
       - 'xiaoxiang_bms.py'
       - '.github/workflows/docker-ghcr.yml'
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -41,15 +44,19 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata (tags, labels)
+  - name: Extract metadata (tags, labels)
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=ref,event=branch
-            type=sha
-            type=raw,value=latest
+    type=ref,event=branch
+    type=sha
+    type=raw,value=latest
+    # Quan es fa push d'un tag vX.Y.Z genera tags semver addicionals
+    type=semver,pattern={{version}}
+    type=semver,pattern={{major}}.{{minor}}
+    type=semver,pattern={{major}}
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -64,4 +71,4 @@ jobs:
       - name: Summary
         run: |
           echo "Published image tags:"
-          echo "${{ steps.meta.outputs.tags }}"
+          echo "${{ steps.meta.outputs.tags }}" | tr ' ' '\n'
