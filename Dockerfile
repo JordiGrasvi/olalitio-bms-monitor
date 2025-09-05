@@ -11,8 +11,9 @@ WORKDIR /app
 
 # Dependències de sistema mínimes (bluetooth + build utils si cal unwheel)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-	bluetooth bluez libglib2.0-dev \
-	&& rm -rf /var/lib/apt/lists/*
+	bluetooth bluez libglib2.0-dev libbluetooth-dev pkg-config gcc \
+	&& apt-get clean \
+	&& rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 # Copiem requirements i instal·lem (layer cacheable)
 COPY requirements.txt ./
