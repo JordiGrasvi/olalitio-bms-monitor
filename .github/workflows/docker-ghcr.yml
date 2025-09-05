@@ -43,20 +43,19 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-  - name: Extract metadata (tags, labels)
+      - name: Extract metadata (tags, labels)
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-    type=ref,event=branch
-    type=sha
-    type=raw,value=latest
-    # Quan es fa push d'un tag vX.Y.Z genera tags semver addicionals
-    type=semver,pattern={{version}}
-    type=semver,pattern={{major}}.{{minor}}
-    type=semver,pattern={{major}}
+            type=ref,event=branch
+            type=sha
+            type=raw,value=latest
+            # Quan es fa push d'un tag vX.Y.Z genera tags semver addicionals
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -68,7 +67,33 @@ jobs:
             labels: ${{ steps.meta.outputs.labels }}
             provenance: false
 
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: 'v2.2.4'
+
+      - name: Sign image (keyless)
+        env:
+          COSIGN_EXPERIMENTAL: 'true'
+        run: |
+          for tag in $(echo "${{ steps.meta.outputs.tags }}" | tr ' ' '\n'); do
+            echo "Signant $tag";
+            cosign sign --yes $tag;
+          done
+
+      - name: Generate SBOM (syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          artifact-name: sbom.spdx.json
+
+      - name: Attach SBOM as provenance note
+        if: always()
+        run: |
+          echo "SBOM generada (sbom.spdx.json) disponible als artifacts del workflow."
+
       - name: Summary
         run: |
           echo "Published image tags:"
           echo "${{ steps.meta.outputs.tags }}" | tr ' ' '\n'
+          echo "Signatures generades amb cosign (keyless)."
