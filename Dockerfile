@@ -11,7 +11,8 @@ WORKDIR /app
 
 # Dependències de sistema mínimes (bluetooth + build utils si cal unwheel)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-	bluetooth bluez libglib2.0-dev libbluetooth-dev pkg-config gcc \
+	bluetooth bluez bluez-tools libglib2.0-dev libbluetooth-dev dbus \
+	pkg-config gcc \
 	&& apt-get clean \
 	&& rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -32,8 +33,13 @@ ENV BMS_MAC_ADDRESS="" \
 	MONITORING_INTERVAL="30" \
 	LOG_LEVEL="INFO"
 
-# Usuari no root (necessitarem privilegiat igualment per Bluetooth però reduïm riscos)
-RUN useradd -u 1001 -m appuser && chown -R appuser:appuser /app
-USER appuser
+# IMPORTANT: Necessitem accés al system bus D-Bus (socket propietat root:messagebus 660).
+# L'usuari no root fallava (Connection reset/Broken pipe). Executem com root per estabilitat BLE.
+# Si més endavant vols tornar a usuari no root caldrà afegir-lo al mateix GID que 'messagebus' del host
+# (o canviar permisos del socket via script d'entrada) — més complex i fràgil.
+USER root
+
+# Assegurem variable del system bus (normalment no cal, però ajuda en entorns especials)
+ENV DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
 
 ENTRYPOINT ["python", "bms_to_mqtt_simple.py"]

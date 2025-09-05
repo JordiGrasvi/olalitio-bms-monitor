@@ -46,30 +46,34 @@ class XiaoxiangBMS:
         return found_devices
     
     async def connect(self) -> bool:
-        """Connecta al BMS"""
-        try:
-            logger.info(f"Connectant a {self.mac_address}...")
-            self.client = BleakClient(self.mac_address)
-            await self.client.connect()
-            
-            if self.client.is_connected:
-                logger.info("Connectat correctament!")
-                
-                # Llistar serveis disponibles
-                services = self.client.services
-                for service in services:
-                    logger.info(f"Servei: {service.uuid}")
-                    for char in service.characteristics:
-                        logger.info(f"  Característica: {char.uuid} - {char.properties}")
-                
-                return True
-            else:
-                logger.error("No s'ha pogut connectar")
-                return False
-                
-        except Exception as e:
-            logger.error(f"Error connectant: {e}")
-            return False
+        """Connecta al BMS amb reintents escalats i retard inicial per estabilitzar l'stack BLE"""
+        backoffs = [0.5, 1.0, 2.0, 4.0]
+        for attempt, wait in enumerate(backoffs, start=1):
+            try:
+                if attempt == 1:
+                    # Petita espera inicial perquè el contenidor recent arrencat estableixi DBus i bluez
+                    await asyncio.sleep(0.5)
+                logger.info(f"Connectant a {self.mac_address} (intent {attempt}/{len(backoffs)})...")
+                self.client = BleakClient(self.mac_address, timeout=20.0)
+                await self.client.connect()
+                if self.client.is_connected:
+                    logger.info("Connectat correctament!")
+                    # Llistar serveis (pot ajudar a diagnosticar diferències d'entorn)
+                    try:
+                        services = self.client.services
+                        for service in services:
+                            logger.debug(f"Servei: {service.uuid}")
+                            for char in service.characteristics:
+                                logger.debug(f"  Característica: {char.uuid} - {char.properties}")
+                    except Exception as se:
+                        logger.debug(f"No s'han pogut enumerar serveis: {se}")
+                    return True
+                else:
+                    logger.error("No s'ha pogut connectar (estat no connectat)")
+            except Exception as e:
+                logger.error(f"Error connectant (intent {attempt}): {e}")
+            await asyncio.sleep(wait)
+        return False
     
     async def disconnect(self):
         """Desconnecta del BMS"""
