@@ -25,5 +25,11 @@ jobs:
       - name: Lint commits (push)
         if: github.event_name == 'push'
         run: |
-          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo HEAD~10)
-          npx commitlint --from=$LAST_TAG --to=HEAD
+          BEFORE=${{ github.event.before }}
+          AFTER=${{ github.sha }}
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            # Cas de branch nova: validar només l'últim commit
+            BEFORE=$(git rev-parse $AFTER~1 2>/dev/null || echo $AFTER)
+          fi
+          echo "Validant commits de $BEFORE a $AFTER"
+            npx commitlint --from=$BEFORE --to=$AFTER || exit 1
