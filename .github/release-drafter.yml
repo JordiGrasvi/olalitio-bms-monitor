@@ -1,0 +1,28 @@
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+categories:
+  - title: 🚀 Features
+    labels: [ 'feat', 'feature' ]
+  - title: 🐛 Fixes
+    labels: [ 'fix', 'bug' ]
+  - title: 🧪 Tests
+    labels: [ 'test' ]
+  - title: 🧹 Chore / CI
+    labels: [ 'chore', 'ci' ]
+change-template: '- $TITLE (#$NUMBER)'
+no-changes-template: 'Sin cambios destacables.'
+version-resolver:
+  major:
+    labels: [ 'major' ]
+  minor:
+    labels: [ 'minor', 'feat', 'feature' ]
+  patch:
+    labels: [ 'patch', 'fix', 'bug', 'chore', 'ci' ]
+  default: patch
+template: |
+  ## Cambios
+
+  $CHANGES
+
+  ---
+  _Generado automáticamente._
